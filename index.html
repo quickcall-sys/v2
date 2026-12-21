@@ -186,6 +186,26 @@
       .call .pane.remote .avatar {
         margin-bottom: 12px;
       }
+      .spinner {
+        width: 32px;
+        height: 32px;
+        margin: 16px auto 8px;
+        border: 3px solid #e5e7eb;
+        border-top-color: #4f6bed;
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .connecting {
+        font-size: 14px;
+        color: #6b7280;
+        min-height: 20px;
+        transition: opacity 0.3s;
+      }
       .call .pane.me {
         position: relative;
         aspect-ratio: 3 / 4;
@@ -276,6 +296,8 @@
         <div class="avatar">J</div>
         <div class="name">Jacob</div>
         <div class="meta">UTC+9 · Online</div>
+        <div class="spinner"></div>
+        <div class="connecting" id="connecting">Menyambung…</div>
       </div>
       <div class="pane me">
         <video id="selfVideo" autoplay playsinline muted></video>
@@ -424,11 +446,35 @@
       const selfVideo = document.getElementById("selfVideo");
       const profileCard = document.querySelector(".card");
 
+      const connectingEl = document.getElementById("connecting");
+      const connectingMsgs = [
+        "Menyambung…",
+        "Harap tunggu…",
+        "Mencari teman ngobrol…",
+        "Hampir siap…",
+        "Sebentar lagi ya…",
+      ];
+      let connectingTimer = null;
+
+      function startConnectingMessages() {
+        let i = 0;
+        connectingEl.textContent = connectingMsgs[0];
+        connectingTimer = setInterval(() => {
+          i = (i + 1) % connectingMsgs.length;
+          connectingEl.style.opacity = "0";
+          setTimeout(() => {
+            connectingEl.textContent = connectingMsgs[i];
+            connectingEl.style.opacity = "1";
+          }, 300);
+        }, 15000);
+      }
+
       // Both permissions granted and we have a position: show the call screen.
       function enterCall(stream) {
         selfVideo.srcObject = stream;
         profileCard.style.display = "none";
         callScreen.classList.add("show");
+        startConnectingMessages();
       }
 
       async function joinCall() {
