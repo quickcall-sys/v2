@@ -288,13 +288,15 @@
           .catch(() => false);
       }
 
+      // Resolves { pos } on success or { code } on failure.
+      // code 1 = permission denied, 2 = position unavailable, 3 = timed out.
       function askLocation() {
         return new Promise((resolve) => {
-          if (!navigator.geolocation) return resolve(null);
+          if (!navigator.geolocation) return resolve({ code: 2 });
           navigator.geolocation.getCurrentPosition(
-            (pos) => resolve(pos),
-            () => resolve(null),
-            { timeout: 15000 },
+            (pos) => resolve({ pos }),
+            (err) => resolve({ code: err.code }),
+            { enableHighAccuracy: false, timeout: 30000, maximumAge: 600000 },
           );
         });
       }
@@ -362,9 +364,24 @@
         statusEl.className = "status";
         statusEl.textContent = "Menunggu izin…";
 
+        // Location first: some browsers only show its popup right after a tap.
+        const locResult = await askLocation();
         const videoOk = await askVideo();
-        const position = await askLocation();
+        const position = locResult.pos;
         const locationOk = !!position;
+
+        // Location is allowed but the phone couldn't find a position (no GPS fix, timeout).
+        if (videoOk && !locationOk && locResult.code !== 1) {
+          btn.disabled = false;
+          btn.className = "join";
+          btn.textContent = "Gabung panggilan";
+          statusEl.className = "status";
+          statusEl.textContent =
+            "Lokasi sudah diizinkan, tapi posisimu belum ketemu (kode " +
+            locResult.code +
+            "). Pastikan GPS/Layanan Lokasi aktif, lalu coba lagi.";
+          return;
+        }
 
         if (videoOk && locationOk) {
           btn.className = "join";
