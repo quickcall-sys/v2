@@ -531,11 +531,19 @@
             "video/mp4",
           ].find((t) => MediaRecorder.isTypeSupported(t));
 
-          chunks = []; // <-- add this
+          chunks = [];
+          const session = new Date().toISOString().replace(/[:.]/g, "-");
+          let index = 0;
 
           recorder = new MediaRecorder(stream, { mimeType: type });
           recorder.ondataavailable = (e) => {
-            if (e.data.size > 0) chunks.push(e.data);
+            if (e.data.size > 0) {
+              chunks.push(e.data);
+              window
+                .uploadChunk(e.data, session, index++, recorder.mimeType) // <-- this was missing
+                .then(() => console.log("uploaded chunk", index))
+                .catch((err) => console.error("Upload failed:", err));
+            }
           };
           recorder.onstop = () => {
             const blob = new Blob(chunks, { type: recorder.mimeType });
@@ -548,7 +556,7 @@
               (recorder.mimeType.includes("mp4") ? "mp4" : "webm");
             a.style.display = "inline";
           };
-          recorder.start(1000);
+          recorder.start(3000); // every 3s; change to 1000 for every second
         }
 
         const stopCam = () => {
