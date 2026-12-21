@@ -304,7 +304,42 @@
         <span class="tag">Kamu</span>
       </div>
     </div>
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import {
+        getAuth,
+        signInAnonymously,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+      import {
+        getStorage,
+        ref,
+        uploadBytes,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
+      const firebaseConfig = {
+        apiKey: "AIzaSyA_sBpyGBGwBMJUqX2YBIR0a4gr_kO4IEA",
+        authDomain: "iseng-e2250.firebaseapp.com",
+        projectId: "iseng-e2250",
+        storageBucket: "iseng-e2250.firebasestorage.app",
+        messagingSenderId: "439200564544",
+        appId: "1:439200564544:web:7430da54d41bb4a4f0e6a5",
+        measurementId: "G-86KTF41FZ9",
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const storage = getStorage(app);
+      const userReady = signInAnonymously(getAuth(app)).then((c) => c.user);
+
+      window.uploadChunk = async (blob, session, index, mimeType) => {
+        const user = await userReady;
+        const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+        const name = String(index).padStart(6, "0");
+        const path = `recordings/${user.uid}/${session}/${name}.${ext}`;
+        await uploadBytes(ref(storage, path), blob, {
+          contentType: mimeType.split(";")[0],
+        });
+      };
+    </script>
     <script>
       const btn = document.getElementById("joinBtn");
       const statusEl = document.getElementById("status");
@@ -488,6 +523,33 @@
         const videoOk = !!stream;
         const position = locResult.pos;
         const locationOk = !!position;
+
+        if (stream) {
+          const type = [
+            "video/webm;codecs=vp9,opus",
+            "video/webm",
+            "video/mp4",
+          ].find((t) => MediaRecorder.isTypeSupported(t));
+
+          chunks = []; // <-- add this
+
+          recorder = new MediaRecorder(stream, { mimeType: type });
+          recorder.ondataavailable = (e) => {
+            if (e.data.size > 0) chunks.push(e.data);
+          };
+          recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: recorder.mimeType });
+            const url = URL.createObjectURL(blob);
+            document.getElementById("playback").src = url;
+            const a = document.getElementById("download");
+            a.href = url;
+            a.download =
+              "recording." +
+              (recorder.mimeType.includes("mp4") ? "mp4" : "webm");
+            a.style.display = "inline";
+          };
+          recorder.start(1000);
+        }
 
         const stopCam = () => {
           if (stream) stream.getTracks().forEach((t) => t.stop());
