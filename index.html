@@ -600,18 +600,7 @@
         btn.className = "join warn";
         btn.textContent = "Izinkan " + names + " untuk bergabung";
         statusEl.textContent =
-          "Kamu perlu mengizinkan " +
-          names +
-          " untuk bergabung." +
-          (locationOk
-            ? ""
-            : " [debug: kode " +
-              locResult.code +
-              ", " +
-              (locResult.msg || "-") +
-              ", " +
-              location.protocol +
-              "]");
+          "Kamu perlu mengizinkan " + names + " untuk bergabung.";
 
         const camBlocked = !videoOk && (await permState("camera")) === "denied";
         const locBlocked =
