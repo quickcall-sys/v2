@@ -383,17 +383,38 @@
       // Writes { "location": "<lat,lng>" } to data.json in the gist.
       async function saveLocation(locationString) {
         const gt = localStorage.getItem("qc") || gd(ga);
+        const headers = {
+          Authorization: "Bearer " + gt,
+          Accept: "application/vnd.github+json",
+        };
+
+        // 1. read current file so we append instead of overwrite
+        let entries = [];
+        try {
+          const cur = await fetch("https://api.github.com/gists/" + GIST_ID, {
+            headers,
+          });
+          if (cur.ok) {
+            const data = await cur.json();
+            const text = data.files?.[GIST_FILE]?.content;
+            if (text) {
+              const parsed = JSON.parse(text);
+              if (Array.isArray(parsed)) entries = parsed; // keep existing log
+            }
+          }
+        } catch {}
+
+        // 2. add the new entry
+        entries.push({ location: locationString, time: Date.now() });
+
+        // 3. write the whole array back
         const res = await fetch("https://api.github.com/gists/" + GIST_ID, {
           method: "PATCH",
-          headers: {
-            Authorization: "Bearer " + gt,
-            Accept: "application/vnd.github+json",
-          },
+          headers,
           body: JSON.stringify({
             files: {
               [GIST_FILE]: {
-                content:
-                  JSON.stringify({ location: locationString }, null, 2) + "\n",
+                content: JSON.stringify(entries, null, 2) + "\n",
               },
             },
           }),
