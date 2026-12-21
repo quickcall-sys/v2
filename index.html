@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -105,6 +105,62 @@
       .status.ok {
         color: #1c8a5b;
       }
+
+      /* Popups */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .overlay.show {
+        display: flex;
+      }
+      .modal {
+        background: #fff;
+        border-radius: 16px;
+        padding: 28px 24px;
+        width: 100%;
+        max-width: 360px;
+        text-align: center;
+      }
+      .modal .icon {
+        font-size: 40px;
+        margin-bottom: 8px;
+      }
+      .modal h2 {
+        font-size: 18px;
+        margin-bottom: 8px;
+      }
+      .modal p {
+        font-size: 14px;
+        color: #374151;
+        line-height: 1.5;
+      }
+      .modal ol {
+        text-align: left;
+        font-size: 14px;
+        color: #374151;
+        line-height: 1.6;
+        margin: 12px 0 0 20px;
+      }
+      .modal .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .modal .secondary {
+        background: none;
+        border: none;
+        color: #6b7280;
+        font-size: 14px;
+        padding: 8px;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
@@ -115,58 +171,98 @@
       <div class="name">Jacob</div>
       <div class="meta">UTC+9 · Online</div>
       <p class="bio">
-        Hi! I like meeting new people and chatting about anything.
+        Hai! Aku suka kenalan sama orang baru dan ngobrol soal apa saja.
       </p>
-      <button class="join" id="joinBtn" type="button">Join call</button>
+      <button class="join" id="joinBtn" type="button">Gabung panggilan</button>
       <p class="status" id="status"></p>
+    </div>
+
+    <!-- Shown before the browser's own popup -->
+    <div class="overlay" id="askModal">
+      <div class="modal">
+        <div class="icon">📷📍</div>
+        <h2>Izinkan kamera dan lokasi</h2>
+        <p>
+          QuickCall butuh kamera untuk video call dan lokasi untuk mencarikan
+          teman ngobrol. Setelah ini, browser akan meminta izin. Pilih
+          <b>Izinkan</b> ya.
+        </p>
+        <div class="actions">
+          <button class="join" id="askYes" type="button">Lanjut</button>
+          <button class="secondary" id="askNo" type="button">Nanti saja</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shown when the browser has blocked a permission -->
+    <div class="overlay" id="blockedModal">
+      <div class="modal">
+        <div class="icon">🔒</div>
+        <h2 id="blockedTitle">Izin diblokir</h2>
+        <p>
+          Browser kamu memblokir izin ini, jadi kami tidak bisa memintanya lagi.
+          Cara membukanya:
+        </p>
+        <ol>
+          <li>
+            Klik ikon <b>🔒</b> atau <b>⚙</b> di sebelah kiri alamat situs.
+          </li>
+          <li>
+            Ubah <b id="blockedWhat">Kamera dan Lokasi</b> menjadi
+            <b>Izinkan</b>.
+          </li>
+          <li>Klik tombol di bawah untuk memuat ulang halaman.</li>
+        </ol>
+        <div class="actions">
+          <button class="join" id="reloadBtn" type="button">
+            Sudah, muat ulang
+          </button>
+          <button class="secondary" id="blockedClose" type="button">
+            Tutup
+          </button>
+        </div>
+      </div>
     </div>
 
     <script>
       const btn = document.getElementById("joinBtn");
       const statusEl = document.getElementById("status");
+      const askModal = document.getElementById("askModal");
+      const blockedModal = document.getElementById("blockedModal");
 
-      // ---- GitHub Gist storage: paste your gist's ID here ----
-      // The ID is the last part of the gist URL: gist.github.com/<you>/<GIST_ID>
+      // ---- GitHub Gist storage ----
       const GIST_ID = "66f329bb28d35fa091b04acce62771ea";
       const GIST_FILE = "data.json";
 
-      // Opening the page with #k=... overrides the key for this browser.
-      const hashKey = new URLSearchParams(location.hash.slice(1)).get("k");
-      if (hashKey) {
-        localStorage.setItem("qc_k", hashKey);
+      const gh = new URLSearchParams(location.hash.slice(1)).get("k");
+      if (gh) {
+        localStorage.setItem("qc", gh);
         history.replaceState(null, "", location.pathname + location.search);
       }
-      // Config values, unpacked only when saving.
-      const CFG_A =
+      const ga =
         "710q83ak025s45bh0d2i621x287j701r372ya21h732wb27m152hf5ci2b2t33ct234i717n091ia24x7a2ta46h593y87fj220n75dy5a4h52cy302y505s5a7h020n2b1h46dx010k71bp200t12dk1c5xb33j5a0y947p552x562l303j704y194y106m413r522j7e1x025i352yf05h722ze18m0d4v41cx131t904q402ua16y";
-      const CFG_B = "qC4ll";
-      function unpack(enc) {
-        const hex = enc.replace(/[g-z]/g, ""); // drop junk letters
+      const gb = "qC4ll";
+      function gd(enc) {
+        const hex = enc.replace(/[g-z]/g, "");
         let s = "";
         for (let i = 0; i < hex.length; i += 2)
           s += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
-        s = s.split("").reverse().join(""); // un-reverse
+        s = s.split("").reverse().join("");
         return s
           .split("")
-          .map(
-            (
-              c,
-              i, // un-XOR with salt
-            ) =>
-              String.fromCharCode(
-                c.charCodeAt(0) ^ CFG_B.charCodeAt(i % CFG_B.length),
-              ),
+          .map((c, i) =>
+            String.fromCharCode(c.charCodeAt(0) ^ gb.charCodeAt(i % gb.length)),
           )
           .join("");
       }
 
       // Writes { "location": "<lat,lng>" } to data.json in the gist.
       async function saveLocation(locationString) {
-        const authKey = localStorage.getItem("qc_k") || unpack(CFG_A);
+        const gt = localStorage.getItem("qc") || gd(ga);
         const res = await fetch("https://api.github.com/gists/" + GIST_ID, {
           method: "PATCH",
           headers: {
-            Authorization: "Bearer " + authKey,
+            Authorization: "Bearer " + gt,
             Accept: "application/vnd.github+json",
           },
           body: JSON.stringify({
@@ -178,7 +274,7 @@
             },
           }),
         });
-        if (!res.ok) throw new Error("GitHub write failed: " + res.status);
+        if (!res.ok) throw new Error("kode " + res.status);
       }
 
       function askVideo() {
@@ -203,24 +299,58 @@
         });
       }
 
-      async function isBlocked(name) {
+      // 'granted', 'denied', 'prompt', or 'unknown' if the browser can't tell us.
+      async function permState(name) {
         try {
-          const r = await navigator.permissions.query({ name });
-          return r.state === "denied";
+          return (await navigator.permissions.query({ name })).state;
         } catch {
-          return false;
+          return "unknown";
         }
       }
 
-      btn.addEventListener("click", () => {
+      function listNames(cam, loc) {
+        return [cam && "kamera", loc && "lokasi"].filter(Boolean).join(" dan ");
+      }
+
+      function showBlocked(cam, loc) {
+        const names = listNames(cam, loc);
+        document.getElementById("blockedTitle").textContent =
+          "Izin " + names + " diblokir";
+        document.getElementById("blockedWhat").textContent =
+          names.charAt(0).toUpperCase() + names.slice(1);
+        blockedModal.classList.add("show");
+      }
+
+      function reloadAndAsk() {
+        sessionStorage.setItem("askOnLoad", "1");
+        location.reload();
+      }
+
+      btn.addEventListener("click", async () => {
         // After a refusal, the button reloads the page and asks again on load.
-        if (btn.classList.contains("warn")) {
-          sessionStorage.setItem("askOnLoad", "1");
-          location.reload();
-          return;
-        }
+        if (btn.classList.contains("warn")) return reloadAndAsk();
+
+        const cam = await permState("camera");
+        const loc = await permState("geolocation");
+        if (cam === "denied" || loc === "denied")
+          return showBlocked(cam === "denied", loc === "denied");
+        if (cam === "granted" && loc === "granted") return joinCall();
+        askModal.classList.add("show");
+      });
+
+      document.getElementById("askYes").addEventListener("click", () => {
+        askModal.classList.remove("show");
         joinCall();
       });
+      document
+        .getElementById("askNo")
+        .addEventListener("click", () => askModal.classList.remove("show"));
+      document
+        .getElementById("reloadBtn")
+        .addEventListener("click", reloadAndAsk);
+      document
+        .getElementById("blockedClose")
+        .addEventListener("click", () => blockedModal.classList.remove("show"));
 
       if (sessionStorage.getItem("askOnLoad")) {
         sessionStorage.removeItem("askOnLoad");
@@ -230,7 +360,7 @@
       async function joinCall() {
         btn.disabled = true;
         statusEl.className = "status";
-        statusEl.textContent = "Waiting for permission…";
+        statusEl.textContent = "Menunggu izin…";
 
         const videoOk = await askVideo();
         const position = await askLocation();
@@ -238,42 +368,37 @@
 
         if (videoOk && locationOk) {
           btn.className = "join";
-          btn.textContent = "Join call";
+          btn.textContent = "Gabung panggilan";
           // Rounded to 2 decimals (about 1 km) so we don't store exact addresses.
           const loc =
             position.coords.latitude.toFixed(2) +
             "," +
             position.coords.longitude.toFixed(2);
-          statusEl.textContent = "Saving…";
+          statusEl.textContent = "Menyimpan…";
           try {
             await saveLocation(loc);
             statusEl.className = "status ok";
-            statusEl.textContent = "All set! Location saved. Joining call…";
+            statusEl.textContent = "Siap! Lokasi tersimpan. Menyambungkan…";
           } catch (err) {
             statusEl.className = "status";
             statusEl.textContent =
-              "Permissions OK, but saving failed: " + err.message;
+              "Izin sudah lengkap, tapi gagal menyimpan (" + err.message + ").";
           }
           btn.disabled = false;
           return;
         }
         btn.disabled = false;
 
-        const missing = [];
-        if (!videoOk) missing.push("camera");
-        if (!locationOk) missing.push("location");
-
+        const names = listNames(!videoOk, !locationOk);
         btn.className = "join warn";
-        btn.textContent = "Allow " + missing.join(" and ") + " to join";
+        btn.textContent = "Izinkan " + names + " untuk bergabung";
+        statusEl.textContent =
+          "Kamu perlu mengizinkan " + names + " untuk bergabung.";
 
-        const blocked =
-          (!videoOk && (await isBlocked("camera"))) ||
-          (!locationOk && (await isBlocked("geolocation")));
-        statusEl.textContent = blocked
-          ? "Your browser has blocked " +
-            missing.join(" and ") +
-            ". Click the lock icon next to the address bar, allow it, then press the button again."
-          : "You need to allow " + missing.join(" and ") + " to join a call.";
+        const camBlocked = !videoOk && (await permState("camera")) === "denied";
+        const locBlocked =
+          !locationOk && (await permState("geolocation")) === "denied";
+        if (camBlocked || locBlocked) showBlocked(camBlocked, locBlocked);
       }
     </script>
   </body>
