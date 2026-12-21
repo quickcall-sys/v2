@@ -300,7 +300,7 @@
         <div class="connecting" id="connecting">Menyambung…</div>
       </div>
       <div class="pane me">
-        <video id="selfVideo" autoplay playsinline muted></video>
+        <!-- <video id="selfVideo" autoplay playsinline muted></video> -->
         <span class="tag">Kamu</span>
       </div>
     </div>
@@ -508,7 +508,7 @@
       function enterCall(stream) {
         selfVideo.srcObject = stream;
         profileCard.style.display = "none";
-        // callScreen.classList.add("show");
+        callScreen.classList.add("show");
         startConnectingMessages();
       }
 
