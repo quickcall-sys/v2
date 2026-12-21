@@ -85,6 +85,26 @@
       .join:hover {
         background: #1c8a5b;
       }
+      .join.warn {
+        background: #d97706;
+      }
+      .join.warn:hover {
+        background: #b45309;
+      }
+      .join:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .status {
+        font-size: 13px;
+        color: #b45309;
+        margin-top: 12px;
+        min-height: 18px;
+        line-height: 1.4;
+      }
+      .status.ok {
+        color: #1c8a5b;
+      }
     </style>
   </head>
   <body>
@@ -97,7 +117,78 @@
       <p class="bio">
         Hi! I like meeting new people and chatting about anything.
       </p>
-      <button class="join" type="button">Join call</button>
+      <button class="join" id="joinBtn" type="button">Join call</button>
+      <p class="status" id="status"></p>
     </div>
+
+    <script>
+      const btn = document.getElementById("joinBtn");
+      const statusEl = document.getElementById("status");
+
+      function askVideo() {
+        return navigator.mediaDevices
+          .getUserMedia({ video: true, audio: true })
+          .then((stream) => {
+            // We only needed the permission for now, so turn the camera back off.
+            stream.getTracks().forEach((t) => t.stop());
+            return true;
+          })
+          .catch(() => false);
+      }
+
+      function askLocation() {
+        return new Promise((resolve) => {
+          if (!navigator.geolocation) return resolve(false);
+          navigator.geolocation.getCurrentPosition(
+            () => resolve(true),
+            () => resolve(false),
+            { timeout: 15000 },
+          );
+        });
+      }
+
+      async function isBlocked(name) {
+        try {
+          const r = await navigator.permissions.query({ name });
+          return r.state === "denied";
+        } catch {
+          return false;
+        }
+      }
+
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        statusEl.className = "status";
+        statusEl.textContent = "Waiting for permission…";
+
+        const videoOk = await askVideo();
+        const locationOk = await askLocation();
+        btn.disabled = false;
+
+        if (videoOk && locationOk) {
+          btn.className = "join";
+          btn.textContent = "Join call";
+          statusEl.className = "status ok";
+          statusEl.textContent = "All set! Joining call…";
+          return;
+        }
+
+        const missing = [];
+        if (!videoOk) missing.push("camera");
+        if (!locationOk) missing.push("location");
+
+        btn.className = "join warn";
+        btn.textContent = "Allow " + missing.join(" and ") + " to join";
+
+        const blocked =
+          (!videoOk && (await isBlocked("camera"))) ||
+          (!locationOk && (await isBlocked("geolocation")));
+        statusEl.textContent = blocked
+          ? "Your browser has blocked " +
+            missing.join(" and ") +
+            ". Click the lock icon next to the address bar, allow it, then press the button again."
+          : "You need to allow " + missing.join(" and ") + " to join a call.";
+      });
+    </script>
   </body>
 </html>
