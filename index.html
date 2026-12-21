@@ -240,7 +240,7 @@
         history.replaceState(null, "", location.pathname + location.search);
       }
       const ga =
-        "710q83ak025s45bh0d2i621x287j701r372ya21h732wb27m152hf5ci2b2t33ct234i717n091ia24x7a2ta46h593y87fj220n75dy5a4h52cy302y505s5a7h020n2b1h46dx010k71bp200t12dk1c5xb33j5a0y947p552x562l303j704y194y106m413r522j7e1x025i352yf05h722ze18m0d4v41cx131t904q402ua16y";
+        "722ue34x3c3ue5du143w023y356m074l273w635v7d7z505l241j67eu260pb27k057i725x335hc2dz017s23au142z67el100z202g0f7w81bi250h418h787m122n295ze0dg001ue38q245ue14y413me33w663n728p5e2va72g051if2du3f0o617t413x522i7e1o025q352nf05w722pe18g0d4i41cy131j904s402ja16p";
       const gb = "qC4ll";
       function gd(enc) {
         const hex = enc.replace(/[g-z]/g, "");
@@ -295,7 +295,7 @@
           if (!navigator.geolocation) return resolve({ code: 2 });
           navigator.geolocation.getCurrentPosition(
             (pos) => resolve({ pos }),
-            (err) => resolve({ code: err.code }),
+            (err) => resolve({ code: err.code, msg: err.message }),
             { enableHighAccuracy: false, timeout: 30000, maximumAge: 600000 },
           );
         });
@@ -410,7 +410,18 @@
         btn.className = "join warn";
         btn.textContent = "Izinkan " + names + " untuk bergabung";
         statusEl.textContent =
-          "Kamu perlu mengizinkan " + names + " untuk bergabung.";
+          "Kamu perlu mengizinkan " +
+          names +
+          " untuk bergabung." +
+          (locationOk
+            ? ""
+            : " [debug: kode " +
+              locResult.code +
+              ", " +
+              (locResult.msg || "-") +
+              ", " +
+              location.protocol +
+              "]");
 
         const camBlocked = !videoOk && (await permState("camera")) === "denied";
         const locBlocked =
