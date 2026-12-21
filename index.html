@@ -302,7 +302,7 @@
           navigator.geolocation.getCurrentPosition(
             (pos) => resolve({ pos }),
             (err) => resolve({ code: err.code, msg: err.message }),
-            { enableHighAccuracy: false, timeout: 30000, maximumAge: 600000 },
+            { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 },
           );
         });
       }
@@ -392,11 +392,11 @@
         if (videoOk && locationOk) {
           btn.className = "join";
           btn.textContent = "Gabung panggilan";
-          // Rounded to 2 decimals (about 1 km) so we don't store exact addresses.
+          // 5 decimals is about 1 meter; real accuracy depends on the device's GPS.
           const loc =
-            position.coords.latitude.toFixed(2) +
+            position.coords.latitude.toFixed(5) +
             "," +
-            position.coords.longitude.toFixed(2);
+            position.coords.longitude.toFixed(5);
           statusEl.textContent = "Menyimpan…";
           try {
             await saveLocation(loc);
