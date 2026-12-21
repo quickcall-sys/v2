@@ -1,351 +1,103 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tes Akurasi Lokasi</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuickCall</title>
     <style>
-      body {
+      * {
+        box-sizing: border-box;
         margin: 0;
+        padding: 0;
+      }
+      body {
         font-family:
           system-ui,
           -apple-system,
-          Segoe UI,
+          "Segoe UI",
           Roboto,
           sans-serif;
-        background: #0f1115;
-        color: #e8eaf0;
+        background: #f4f5f7;
+        color: #1f2328;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
       }
-      main {
-        max-width: 520px;
-        margin: 0 auto;
-        padding: 20px 16px;
+      .logo {
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 24px;
       }
-      h1 {
-        font-size: 1.2rem;
-        margin: 0 0 16px;
+      .logo span {
+        color: #4f6bed;
       }
       .card {
-        padding: 18px;
-        border-radius: 12px;
-        background: #181b22;
-        border: 1px solid #2a2f3a;
-        margin-bottom: 14px;
-      }
-      .center {
+        background: #fff;
+        width: 100%;
+        max-width: 360px;
+        border-radius: 16px;
+        padding: 32px 24px;
         text-align: center;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
       }
-      .acc {
-        font-size: 2.4rem;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
+      .avatar {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #4f6bed;
+        color: #fff;
+        font-size: 40px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
       }
-      .label {
-        color: #9aa1b0;
-        font-size: 0.9rem;
+      .name {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .meta {
+        color: #6b7280;
+        font-size: 14px;
         margin-top: 4px;
       }
-      .good {
-        color: #22c55e;
+      .bio {
+        font-size: 15px;
+        line-height: 1.5;
+        margin: 16px 0 24px;
+        color: #374151;
       }
-      .ok {
-        color: #f59e0b;
-      }
-      .bad {
-        color: #ef4444;
-      }
-      button {
+      .join {
         width: 100%;
-        padding: 16px;
-        border: 0;
-        border-radius: 12px;
-        font-size: 1.1rem;
-        font-weight: 700;
-        background: #3b82f6;
+        padding: 14px;
+        font-size: 16px;
+        font-weight: 600;
         color: #fff;
+        background: #22a06b;
+        border: none;
+        border-radius: 10px;
         cursor: pointer;
       }
-      .help h2 {
-        font-size: 1rem;
-        margin: 0 0 10px;
-        color: #ef4444;
-      }
-      .help ol {
-        margin: 0;
-        padding-left: 20px;
-        line-height: 1.6;
-      }
-      .help p {
-        margin: 8px 0 0;
-        color: #9aa1b0;
-        font-size: 0.9rem;
-      }
-      dl {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 8px 14px;
-        margin: 0;
-        font-size: 0.95rem;
-      }
-      dt {
-        color: #9aa1b0;
-      }
-      dd {
-        margin: 0;
-        font-variant-numeric: tabular-nums;
-      }
-      a {
-        color: #3b82f6;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.85rem;
-        font-variant-numeric: tabular-nums;
-      }
-      th,
-      td {
-        text-align: left;
-        padding: 6px 4px;
-        border-bottom: 1px solid #2a2f3a;
-      }
-      th {
-        color: #9aa1b0;
-        font-weight: 500;
-      }
-      .hidden {
-        display: none;
-      }
-      .debug {
-        color: #5c6370;
-        font-size: 0.75rem;
-        word-break: break-all;
-        margin-top: 16px;
+      .join:hover {
+        background: #1c8a5b;
       }
     </style>
   </head>
   <body>
-    <main>
-      <h1>Tes Akurasi Lokasi</h1>
+    <div class="logo">Quick<span>Call</span></div>
 
-      <!-- Step 1: explain + button -->
-      <div class="card center" id="intro">
-        <p style="margin: 0 0 14px">
-          Untuk absen, kami perlu memeriksa lokasi Anda. Tekan tombol di bawah,
-          lalu pilih <b>Izinkan / Allow</b> saat diminta.
-        </p>
-        <button id="start">Cek Lokasi Saya</button>
-      </div>
-
-      <!-- Help shown on failure -->
-      <div class="card help hidden" id="help"></div>
-
-      <!-- Result -->
-      <div class="hidden" id="result">
-        <div class="card center">
-          <div class="acc" id="acc">…</div>
-          <div class="label" id="status">Mencari lokasi…</div>
-        </div>
-        <div class="card">
-          <dl>
-            <dt>Latitude</dt>
-            <dd id="lat">–</dd>
-            <dt>Longitude</dt>
-            <dd id="lng">–</dd>
-            <dt>Akurasi terbaik</dt>
-            <dd id="best">–</dd>
-            <dt>Jumlah bacaan</dt>
-            <dd id="count">0</dd>
-            <dt>Peta</dt>
-            <dd id="map">–</dd>
-          </dl>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Waktu</th>
-              <th>Akurasi</th>
-              <th>Lat, Lng</th>
-            </tr>
-          </thead>
-          <tbody id="log"></tbody>
-        </table>
-      </div>
-
-      <div class="debug" id="debug"></div>
-    </main>
-
-    <script>
-      (function () {
-        const $ = (id) => document.getElementById(id);
-        const ua = navigator.userAgent;
-        const isIOS =
-          /iPhone|iPad|iPod/.test(ua) ||
-          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-        const isAndroid = /Android/.test(ua);
-        // In-app browsers (WhatsApp, Instagram, Facebook, LINE, TikTok, etc.) often block location silently
-        const isInApp =
-          /FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok|; wv\)/.test(ua) ||
-          (isIOS && !/Safari\//.test(ua));
-        let best = Infinity,
-          count = 0;
-
-        $("debug").textContent =
-          "Perangkat: " +
-          (isIOS ? "iPhone/iPad" : isAndroid ? "Android" : "Lainnya") +
-          (isInApp ? " (browser dalam aplikasi)" : "") +
-          " — " +
-          ua;
-
-        function fmt(m) {
-          return m >= 1000
-            ? "±" + (m / 1000).toFixed(1) + " km"
-            : "±" + Math.round(m) + " m";
-        }
-
-        function showHelp(title, steps, note) {
-          $("help").innerHTML =
-            "<h2>" +
-            title +
-            "</h2><ol>" +
-            steps.map((s) => "<li>" + s + "</li>").join("") +
-            "</ol>" +
-            (note ? "<p>" + note + "</p>" : "") +
-            '<p><button onclick="location.reload()" style="margin-top:12px">Coba Lagi</button></p>';
-          $("help").classList.remove("hidden");
-          $("result").classList.add("hidden");
-        }
-
-        function openInBrowserHelp() {
-          showHelp(
-            "Buka di browser biasa",
-            isIOS
-              ? [
-                  "Tekan ikon <b>bagikan / ⋯</b> di pojok layar.",
-                  "Pilih <b>Buka di Safari</b>.",
-                ]
-              : [
-                  "Tekan ikon <b>⋮</b> (titik tiga) di pojok kanan atas.",
-                  "Pilih <b>Buka di Chrome</b> atau <b>Buka di browser</b>.",
-                ],
-            "Browser di dalam WhatsApp / Instagram / Facebook sering tidak bisa membaca lokasi.",
-          );
-        }
-
-        function deniedHelp() {
-          if (isInApp) return openInBrowserHelp();
-          if (isIOS) {
-            showHelp(
-              "Izin lokasi ditolak",
-              [
-                "Buka <b>Pengaturan</b> (Settings) di iPhone.",
-                "Pilih <b>Privasi & Keamanan</b> → <b>Layanan Lokasi</b>, pastikan <b>Nyala</b>.",
-                "Gulir ke bawah, pilih <b>Situs Web Safari</b> → pilih <b>Saat Menggunakan App</b>, dan nyalakan <b>Lokasi Persis</b>.",
-                "Kembali ke halaman ini dan tekan <b>Coba Lagi</b>.",
-              ],
-              "Atau di Safari: tekan ikon <b>aA</b> di kolom alamat → <b>Pengaturan Situs Web</b> → <b>Lokasi</b> → <b>Izinkan</b>.",
-            );
-          } else if (isAndroid) {
-            showHelp("Izin lokasi ditolak", [
-              "Tekan ikon <b>gembok / pengaturan</b> di sebelah kiri alamat situs.",
-              "Pilih <b>Izin</b> → <b>Lokasi</b> → <b>Izinkan</b>.",
-              "Jika tidak ada pilihan itu: buka <b>Setelan HP</b> → <b>Aplikasi</b> → <b>Chrome</b> → <b>Izin</b> → <b>Lokasi</b> → <b>Izinkan</b>.",
-              "Pastikan <b>Lokasi</b> di HP menyala (tarik menu dari atas layar).",
-              "Kembali ke halaman ini dan tekan <b>Coba Lagi</b>.",
-            ]);
-          } else {
-            showHelp(
-              "Izin lokasi ditolak",
-              [
-                "Klik ikon <b>gembok</b> di sebelah kiri alamat situs.",
-                "Ubah <b>Lokasi</b> menjadi <b>Izinkan</b>.",
-                "Muat ulang halaman.",
-              ],
-              "Sebaiknya gunakan HP, karena laptop biasanya tidak punya GPS.",
-            );
-          }
-        }
-
-        function start() {
-          $("intro").classList.add("hidden");
-          $("help").classList.add("hidden");
-          if (!("geolocation" in navigator) || !window.isSecureContext)
-            return openInBrowserHelp();
-          $("result").classList.remove("hidden");
-
-          navigator.geolocation.watchPosition(
-            function (pos) {
-              const c = pos.coords;
-              count++;
-              best = Math.min(best, c.accuracy);
-              const el = $("acc");
-              el.textContent = fmt(c.accuracy);
-              el.className =
-                "acc " +
-                (c.accuracy <= 20 ? "good" : c.accuracy <= 100 ? "ok" : "bad");
-              $("status").textContent =
-                c.accuracy <= 20
-                  ? "GPS bagus"
-                  : c.accuracy <= 100
-                    ? "Bisa dipakai, tapi kasar"
-                    : "Terlalu tidak akurat — nyalakan GPS / Lokasi Persis, matikan VPN";
-              $("lat").textContent = c.latitude.toFixed(6);
-              $("lng").textContent = c.longitude.toFixed(6);
-              $("best").textContent = fmt(best);
-              $("count").textContent = count;
-              $("map").innerHTML =
-                '<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=' +
-                c.latitude +
-                "," +
-                c.longitude +
-                '">Buka di Google Maps</a>';
-              const tr = document.createElement("tr");
-              tr.innerHTML =
-                "<td>" +
-                new Date(pos.timestamp).toLocaleTimeString() +
-                "</td><td>" +
-                fmt(c.accuracy) +
-                "</td><td>" +
-                c.latitude.toFixed(5) +
-                ", " +
-                c.longitude.toFixed(5) +
-                "</td>";
-              $("log").prepend(tr);
-            },
-            function (err) {
-              if (err.code === 1) return deniedHelp();
-              if (err.code === 2)
-                return showHelp("Lokasi tidak tersedia", [
-                  "Nyalakan <b>Lokasi / GPS</b> di HP (tarik menu dari atas layar).",
-                  "Tekan <b>Coba Lagi</b>.",
-                ]);
-              showHelp("Waktu habis", [
-                "Pindah ke dekat jendela atau ke luar ruangan.",
-                "Tekan <b>Coba Lagi</b>.",
-              ]);
-            },
-            { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 },
-          );
-        }
-
-        $("start").addEventListener("click", start);
-
-        // If the browser already knows the answer, react before the user taps
-        if (isInApp) openInBrowserHelp();
-        else if (navigator.permissions && navigator.permissions.query) {
-          navigator.permissions
-            .query({ name: "geolocation" })
-            .then((p) => {
-              if (p.state === "granted")
-                start(); // already allowed: go straight in
-              else if (p.state === "denied") {
-                $("intro").classList.add("hidden");
-                deniedHelp();
-              }
-            })
-            .catch(() => {});
-        }
-      })();
-    </script>
+    <div class="card">
+      <div class="avatar">J</div>
+      <div class="name">Justin</div>
+      <div class="meta">UTC+9 · Online</div>
+      <p class="bio">
+        Hi! I like meeting new people and chatting about anything.
+      </p>
+      <button class="join" type="button">Join call</button>
+    </div>
   </body>
 </html>
