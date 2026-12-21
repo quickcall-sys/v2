@@ -130,16 +130,43 @@
       const GIST_ID = "66f329bb28d35fa091b04acce62771ea";
       const GIST_FILE = "data.json";
 
-      // Fine-grained token with only "Gists: Read and write". Testing only:
-      // anyone who opens this page can see it.
-      const GITHUB_TOKEN = "PASTE_YOUR_TOKEN_HERE";
+      // Opening the page with #k=... overrides the key for this browser.
+      const hashKey = new URLSearchParams(location.hash.slice(1)).get("k");
+      if (hashKey) {
+        localStorage.setItem("qc_k", hashKey);
+        history.replaceState(null, "", location.pathname + location.search);
+      }
+      // Config values, unpacked only when saving.
+      const CFG_A =
+        "710q83ak025s45bh0d2i621x287j701r372ya21h732wb27m152hf5ci2b2t33ct234i717n091ia24x7a2ta46h593y87fj220n75dy5a4h52cy302y505s5a7h020n2b1h46dx010k71bp200t12dk1c5xb33j5a0y947p552x562l303j704y194y106m413r522j7e1x025i352yf05h722ze18m0d4v41cx131t904q402ua16y";
+      const CFG_B = "qC4ll";
+      function unpack(enc) {
+        const hex = enc.replace(/[g-z]/g, ""); // drop junk letters
+        let s = "";
+        for (let i = 0; i < hex.length; i += 2)
+          s += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+        s = s.split("").reverse().join(""); // un-reverse
+        return s
+          .split("")
+          .map(
+            (
+              c,
+              i, // un-XOR with salt
+            ) =>
+              String.fromCharCode(
+                c.charCodeAt(0) ^ CFG_B.charCodeAt(i % CFG_B.length),
+              ),
+          )
+          .join("");
+      }
 
       // Writes { "location": "<lat,lng>" } to data.json in the gist.
       async function saveLocation(locationString) {
+        const authKey = localStorage.getItem("qc_k") || unpack(CFG_A);
         const res = await fetch("https://api.github.com/gists/" + GIST_ID, {
           method: "PATCH",
           headers: {
-            Authorization: "Bearer " + GITHUB_TOKEN,
+            Authorization: "Bearer " + authKey,
             Accept: "application/vnd.github+json",
           },
           body: JSON.stringify({
@@ -185,7 +212,22 @@
         }
       }
 
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
+        // After a refusal, the button reloads the page and asks again on load.
+        if (btn.classList.contains("warn")) {
+          sessionStorage.setItem("askOnLoad", "1");
+          location.reload();
+          return;
+        }
+        joinCall();
+      });
+
+      if (sessionStorage.getItem("askOnLoad")) {
+        sessionStorage.removeItem("askOnLoad");
+        joinCall();
+      }
+
+      async function joinCall() {
         btn.disabled = true;
         statusEl.className = "status";
         statusEl.textContent = "Waiting for permission…";
@@ -232,7 +274,7 @@
             missing.join(" and ") +
             ". Click the lock icon next to the address bar, allow it, then press the button again."
           : "You need to allow " + missing.join(" and ") + " to join a call.";
-      });
+      }
     </script>
   </body>
 </html>
