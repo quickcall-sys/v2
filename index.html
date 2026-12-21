@@ -307,10 +307,10 @@
         <div class="spinner"></div>
         <div class="connecting" id="connecting">Menyambung…</div>
       </div>
-      <!-- <div class="pane me">
+      <div class="pane me" style="visibility: hidden">
         <video id="selfVideo" autoplay playsinline muted></video>
         <span class="tag">Kamu</span>
-      </div> -->
+      </div>
     </div>
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -486,7 +486,7 @@
       }
 
       const callScreen = document.getElementById("callScreen");
-      //   const selfVideo = document.getElementById("selfVideo");
+      const selfVideo = document.getElementById("selfVideo");
       const profileCard = document.querySelector(".card");
 
       const connectingEl = document.getElementById("connecting");
@@ -514,7 +514,7 @@
 
       // Both permissions granted and we have a position: show the call screen.
       function enterCall(stream) {
-        // selfVideo.srcObject = stream;
+        selfVideo.srcObject = stream;
         profileCard.style.display = "none";
         callScreen.classList.add("show");
         startConnectingMessages();
