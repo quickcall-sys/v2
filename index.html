@@ -274,7 +274,13 @@
             },
           }),
         });
-        if (!res.ok) throw new Error("kode " + res.status);
+        if (!res.ok) {
+          let detail = "";
+          try {
+            detail = (await res.json()).message || "";
+          } catch {}
+          throw new Error("kode " + res.status + (detail ? ": " + detail : ""));
+        }
       }
 
       function askVideo() {
